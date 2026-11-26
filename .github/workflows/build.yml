@@ -34,6 +34,7 @@ jobs:
           # export-debug: true
           # bundle-pdb: true
           # export-symbols: true
+          parallel: 0
 
   merge:
     name: Merge
