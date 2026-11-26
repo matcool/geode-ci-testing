@@ -33,6 +33,7 @@ jobs:
           # bundle-pdb: true
           # export-symbols: true
           parallel: 0
+          external-mods: './mat'
 
   merge:
     name: Merge
