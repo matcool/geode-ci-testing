@@ -13,8 +13,8 @@ jobs:
         - target: win
         # - target: macm1
         # - target: macintel
-        # - target: mac
-        - target: ios
+        - target: mac
+        # - target: ios
         # - target: android32
         - target: android64
 
@@ -32,8 +32,6 @@ jobs:
           # export-debug: true
           # bundle-pdb: true
           # export-symbols: true
-          parallel: 0
-          external-mods: './mat'
 
   merge:
     name: Merge
