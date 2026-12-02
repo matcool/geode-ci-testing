@@ -11,10 +11,10 @@ jobs:
       matrix:
         config:
         - target: win
-        # - target: macm1
+        - target: macm1
         # - target: macintel
-        - target: mac
-        # - target: ios
+        # - target: mac
+        - target: ios
         # - target: android32
         - target: android64
 
@@ -27,9 +27,9 @@ jobs:
       - uses: ./actions/build
         with:
           target: ${{ matrix.config.target }}
-          # build-config: RelWithDebInfo
+          build-config: RelWithDebInfo
           upload: true
-          # export-debug: true
+          export-debug: true
           # bundle-pdb: true
           # export-symbols: true
 
@@ -43,3 +43,4 @@ jobs:
       - uses: ./actions/merge
         with:
           upload: true
+          idk_what_to_call_this: true

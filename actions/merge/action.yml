@@ -4,25 +4,30 @@ description: Merge built mods into a single .geode file
 inputs:
   cli:
     description: Which CLI version to use, defaults to latest release.
-    required: false
     default: latest
+
   delete-artifacts:
     description: Whether to delete temporary artifacts left by the build action.
-    required: false
     default: true
+
   zstd:
     description: Whether to use zstd compression when merging the output .geode files.
-    required: false
     default: true
+
   optimize-pngs:
     description: Whether to recompress PNGs during merging to reduce file size.
-    required: false
     default: true
+
   upload:
     description: Upload the artifact
     default: false
+
   upload-zip:
     description: Forces the uploaded artifact to be a zip even if theres only one .geode file.
+    default: false
+
+  idk_what_to_call_this:
+    description: Upload built files as separate artifacts (.geode, .pdb, etc)
     default: false
 
 outputs:
@@ -41,12 +46,12 @@ runs:
         pattern: geode-build-*
         path: artifacts
 
-    # this is only so we can do llvm-lipo
-    - name: Install LLVM
+    # Install prebuilt static version of lipo for merging macOS binaries
+    - name: Install lipo
       shell: bash
       run: |
-        sudo apt update
-        sudo apt install -y llvm
+        curl -fsSL --retry 3 https://cdn.geode-sdk.org/tools/llvm-lipo-x64 -o "$RUNNER_TEMP/llvm-lipo"
+        sudo install -m 755 "$RUNNER_TEMP/llvm-lipo" /usr/local/bin/llvm-lipo
 
     - name: Merge the files
       shell: bash
@@ -76,13 +81,14 @@ runs:
           if [ -f "./geode-build-macm1/$mod" ] && [ -f "./geode-build-macintel/$mod" ]; then
             mkdir -p geode-build-mac
             mod_name=${mod/%.geode}
-            unzip -j geode-build-macm1/$mod $mod_name.dylib -d tmp
+            7z e -tzip -y -o"tmp" geode-build-macm1/$mod $mod_name.dylib
             mv tmp/$mod_name.dylib tmp/m1.dylib
-            unzip -j geode-build-macintel/$mod $mod_name.dylib -d tmp
+            7z e -tzip -y -o"tmp" geode-build-macintel/$mod $mod_name.dylib
             mv tmp/$mod_name.dylib tmp/intel.dylib
             llvm-lipo -create ./tmp/m1.dylib ./tmp/intel.dylib -output ./tmp/$mod_name.dylib
+
             # replace it with the fat dylib
-            zip -j geode-build-macm1/$mod tmp/$mod_name.dylib
+            7z a -tzip -y geode-build-macm1/$mod  -si"$mod_name.dylib" < ./tmp/$mod_name.dylib
             rm geode-build-macintel/$mod
             mv geode-build-macm1/$mod geode-build-mac/
           fi
@@ -121,11 +127,39 @@ runs:
 
     - name: Upload merged
       uses: actions/upload-artifact@v7
-      if: ${{ inputs.upload == 'true' }}
+      if: ${{ inputs.upload == 'true' && inputs.idk_what_to_call_this == 'false' }}
       with:
         name: Build Output
         path: ${{ steps.merge.outputs.output }}
         archive: ${{ inputs.upload-zip == 'true' || steps.merge.outputs.archive == 'true' }}
+
+    - name: Upload .geode
+      uses: actions/upload-artifact@v7
+      if: ${{ inputs.upload == 'true' && inputs.idk_what_to_call_this == 'true' }}
+      with:
+        path: ${{ steps.merge.outputs.output }}/*.geode
+        archive: false
+
+    - name: Upload .pdb
+      uses: actions/upload-artifact@v7
+      if: ${{ inputs.upload == 'true' && inputs.idk_what_to_call_this == 'true' }}
+      with:
+        path: ${{ steps.merge.outputs.output }}/*.pdb
+        archive: false
+
+    - name: Upload .dbg
+      uses: actions/upload-artifact@v7
+      if: ${{ inputs.upload == 'true' && inputs.idk_what_to_call_this == 'true' }}
+      with:
+        path: ${{ steps.merge.outputs.output }}/*.dbg
+        archive: false
+
+    - name: Upload .dSYM
+      uses: actions/upload-artifact@v7
+      if: ${{ inputs.upload == 'true' && inputs.idk_what_to_call_this == 'true' }}
+      with:
+        path: ${{ steps.merge.outputs.output }}/*.dSYM
+        archive: false
 
     - uses: geekyeggo/delete-artifact@v6
       if: ${{ inputs.delete-artifacts == 'true' }}
